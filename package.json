@@ -38,7 +38,7 @@
     "README.md"
   ],
   "scripts": {
-    "test": "node test/selftest.mjs && node test/plugin-selftest.mjs && node test/spec-guard.mjs"
+    "test": "node test/selftest.mjs && node test/plugin-selftest.mjs && node test/spec-guard.mjs && node --test test/regression.test.mjs"
   },
   "optionalDependencies": {
     "node-llama-cpp": "^3.21.1"

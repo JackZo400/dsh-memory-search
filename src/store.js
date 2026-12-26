@@ -163,7 +163,7 @@ export class Index {
       let dot = 0
       const base = i * cache.dim
       for (let k = 0; k < cache.dim; k++) dot += qvec[k] * cache.matrix[base + k]
-      scored.push({ id: cache.ids[i], score: dot })
+      if (Number.isFinite(dot)) scored.push({ id: cache.ids[i], score: dot })
     }
     scored.sort((a, b) => b.score - a.score)
     return scored.slice(0, limit)
@@ -172,15 +172,21 @@ export class Index {
   vectorCache() {
     if (this.vecCache) return this.vecCache
     const rows = this.db.prepare('SELECT id, vec FROM chunks WHERE vec IS NOT NULL').all()
-    const dim = rows.length > 0 ? rows[0].vec.byteLength / 4 : 0
+    // 不混算不同维度的向量。重建索引前仍可独立使用关键词检索。
+    const bytes = rows[0]?.vec.byteLength ?? 0
+    const dim = bytes / Float32Array.BYTES_PER_ELEMENT
+    if (!dim || !Number.isInteger(dim) || rows.some(({ vec }) => vec.byteLength !== bytes)) {
+      this.vecCache = { ids: [], matrix: new Float32Array(), dim: 0 }
+      return this.vecCache
+    }
     const ids = new Array(rows.length)
     const matrix = new Float32Array(rows.length * dim)
     for (let i = 0; i < rows.length; i++) {
       ids[i] = Number(rows[i].id)
       const raw = rows[i].vec
       // SQLite 给的 Uint8Array 可能挂在共享 buffer 上，必须带 offset 读
-      const view = new Float32Array(raw.buffer, raw.byteOffset, dim)
-      matrix.set(view, i * dim)
+      const aligned = raw.byteOffset % Float32Array.BYTES_PER_ELEMENT === 0 ? raw : Uint8Array.from(raw)
+      matrix.set(new Float32Array(aligned.buffer, aligned.byteOffset, dim), i * dim)
     }
     this.vecCache = { ids, matrix, dim }
     return this.vecCache
