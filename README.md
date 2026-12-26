@@ -1,16 +1,12 @@
-> **暂停开发 / Development paused**
->
-> 因家庭原因暂时无法继续开发，等稳定后继续。
->
-> Development is temporarily paused for family reasons. It will resume once things settle.
-
----
-
 # dsh-memory-search
 
 [English](README.en.md) | 简体中文
 
+[安装](#安装) · [配置示例](cordis.patch.yml) · [召回逻辑](src/recall.js) · [测试](#测试) · [许可证](LICENSE)
+
 给 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（dsh）用的**长期记忆检索**插件。
+
+> 第一次使用可先运行 `npm test`，再用一小份 Markdown 笔记验证关键词检索。需要语义检索时，再配置本地向量模型。
 
 把一堆 markdown 笔记做成 Agent「想得起来」的记忆：两路召回（本地向量 + 关键词），
 每轮自动把相关的旧事带进上下文，Agent 也能自己 `memory_search` 去翻。
@@ -182,7 +178,3 @@ node test/recall-eval.mjs --db .dsh-memory/index.db --corpus ./memory
 MIT © 2026 JackZo400
 
 ---
-
-## English
-
-→ Full English README: [README.en.md](README.en.md)

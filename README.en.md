@@ -2,8 +2,12 @@
 
 [简体中文](README.md) | English
 
+[Install](#install) · [Configuration sample](cordis.patch.yml) · [Retrieval](src/recall.js) · [Tests](#tests) · [License](LICENSE)
+
 A **long-term memory search** plugin for
 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (dsh).
+
+> Start with `npm test` and a small set of Markdown notes for keyword search. Add a local embedding model when you need semantic retrieval.
 
 It turns a pile of markdown notes into memory an agent can actually recall:
 two recall paths (local vectors + keywords), relevant old notes pulled into the
