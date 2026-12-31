@@ -4,40 +4,26 @@
 
 [安装](#安装) · [配置示例](cordis.patch.yml) · [召回逻辑](src/recall.js) · [测试](#测试) · [许可证](LICENSE)
 
-给 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（dsh）用的**长期记忆检索**插件。
+Local-first hybrid memory retrieval for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness): Markdown notes, FTS5 keyword search and optional local embeddings.
 
-> 第一次使用可先运行 `npm test`，再用一小份 Markdown 笔记验证关键词检索。需要语义检索时，再配置本地向量模型。
+把 Markdown 笔记变成可检索的 Agent 长期记忆。索引可重建，不训练、不微调底层模型。
 
-把一堆 markdown 笔记做成 Agent「想得起来」的记忆：两路召回（本地向量 + 关键词），
-每轮自动把相关的旧事带进上下文，Agent 也能自己 `memory_search` 去翻。
+## 设计与取舍 · Design decisions
 
-> 一个跑得久的 Agent，问题常常不是模型不够聪明，而是**它不记得**。
-> 这个插件不训练、不微调，只做一件事：把你自己写的笔记，变成随时查得到的记忆。
+- **Markdown 为唯一事实来源**：按文件 mtime / size 增量索引，可直接编辑、备份和版本管理。
+- **混合检索**：应用层中文重叠 bigram + SQLite FTS5；可选 GGUF 本地向量；RRF 按排名融合，无需 SQLite 扩展。
+- **无模型可用**：modelPath 留空时仅关键词检索，无远程嵌入 API；维度不匹配时放弃语义检索。
+- **两个出口**：主动调用 memory_search 和自动系统提示召回，不写入对话记录。
+- **可选可见性保护**：启用 sessionMap 后，群聊和访客仅检索 public.md，未知通道不召回；**未启用时不做密级过滤**。
+- **切块迁移闸门**：规则变化需要显式 acceptSpecChange 才允许重算。
 
-> **同类里更成熟的选择**：[csyangwen/dsh-memory-evolve](https://github.com/csyangwen/dsh-memory-evolve)、[Aik358/dsh-auto-memory](https://github.com/Aik358/dsh-auto-memory)、[FuRongJun-1999/dsh-memory](https://github.com/FuRongJun-1999/dsh-memory) 都比这份成熟，要装先看它们。
-> 我们这份留着的理由：它是**我们自己线上记忆检索的抽出版**——两路召回（本地向量 + 关键词）和密级过滤都是跑过的那套，
-> 自检自带语料、不用先接上你的数据，索引删了也能从 `.md` 重建。
-> 功能面比上面几个窄，选之前先比一比。
+## 验证方式
 
----
+运行 `npm test` 检查临时语料的切块、分词、关键词索引、插件契约及切块规则迁移；真实召回质量需用自己的标注语料评估。
 
-## 为什么需要它（用 markdown 当语料）
+## 同类方案与边界
 
-记忆存在磁盘上的 `.md` 里，数据库只是**索引**：
-
-- 笔记你随时能打开改，改完索引自己跟上（按 mtime/size 增量重切，只动改过的那篇）
-- 备份、diff、git 版本化都是现成的
-- 索引删了随时重建 —— 笔记是唯一的真相来源
-
-## 特性
-
-- **混合召回**：SQLite FTS5 关键词 + 本地 embedding 向量，RRF 融合 —— 「原话」和「意思」各管一半。
-  中文按重叠 bigram 在应用层切词，**不用编译任何 SQLite 扩展**。
-- **零 API 花费**：向量模型跑在本地（`node-llama-cpp`，CPU 就行）。
-- **不装模型也能用**：`modelPath` 留空就只跑关键词那一路，一条依赖都不用多。
-- **两个出口**：`memory_search` 工具（Agent 主动查）+ 每轮自动召回（塞进系统提示，**不进对话记录**）。
-- **可选密级**：同一堆语料里，群聊只可能召回 public，私事只在主人会话里出现。
-- **切块规范有闸**：改切块规则不会偷偷把全库向量重算一遍，要你显式点头。
+此仓库是既有 Agent 记忆检索模块的独立抽取，功能范围较窄。可同时比较 [dsh-memory-evolve](https://github.com/csyangwen/dsh-memory-evolve)、[dsh-auto-memory](https://github.com/Aik358/dsh-auto-memory) 和 [dsh-memory](https://github.com/FuRongJun-1999/dsh-memory)。
 
 ## 安装
 
